@@ -986,6 +986,14 @@
         window.realFetch = realFetch;
         window.fetch = function(url, init, ...args) {
             if (typeof url === 'string') {
+                // Stream display ads (squeezeback / side-by-side / lower-third): answer "no ad" the way Twitch's own servers do
+                if (url.startsWith('https://edge.ads.twitch.tv/')) {
+                    return Promise.resolve(new Response(null, { status: 204 }));
+                }
+                // shortcut: only stubs a non-batched FetchAds query, extend if Twitch starts batching it with other operations
+                if (url.includes('gql') && typeof init?.body === 'string' && !init.body.startsWith('[') && init.body.includes('FetchAdsService_FetchAds')) {
+                    return Promise.resolve(new Response('{"data":{"fetchAds":null}}', { headers: { 'Content-Type': 'application/json' } }));
+                }
                 if (url.includes('gql')) {
                     let deviceId = init.headers['X-Device-Id'];
                     if (typeof deviceId !== 'string') {
