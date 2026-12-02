@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         TwitchAdSolutions (vaft)
 // @namespace    https://github.com/pixeltris/TwitchAdSolutions
-// @version      39.2.0
+// @version      39.3.0
 // @description  Multiple solutions for blocking Twitch ads (vaft)
-// @updateURL    https://github.com/goldjee/TwitchAdSolutions/raw/fix/vaft-audio-continuity/vaft/vaft.user.js
-// @downloadURL  https://github.com/goldjee/TwitchAdSolutions/raw/fix/vaft-audio-continuity/vaft/vaft.user.js
+// @updateURL    https://github.com/goldjee/TwitchAdSolutions/raw/master/vaft/vaft.user.js
+// @downloadURL  https://github.com/goldjee/TwitchAdSolutions/raw/master/vaft/vaft.user.js
 // @author       https://github.com/cleanlock/VideoAdBlockForTwitch#credits
 // @match        *://*.twitch.tv/*
 // @run-at       document-start
