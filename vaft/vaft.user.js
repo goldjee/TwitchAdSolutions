@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TwitchAdSolutions (vaft)
 // @namespace    https://github.com/pixeltris/TwitchAdSolutions
-// @version      39.3.0
+// @version      39.3.1
 // @description  Multiple solutions for blocking Twitch ads (vaft)
 // @updateURL    https://github.com/goldjee/TwitchAdSolutions/raw/master/vaft/vaft.user.js
 // @downloadURL  https://github.com/goldjee/TwitchAdSolutions/raw/master/vaft/vaft.user.js
@@ -984,15 +984,34 @@
     function hookFetch() {
         const realFetch = window.fetch;
         window.realFetch = realFetch;
+        // Answers FetchAds queries with "no ad" (fetchAds: null); the other queries of a batched request still go to Twitch
+        async function fetchWithoutAdQueries(url, init) {
+            const isAdQuery = query => query?.operationName === 'FetchAdsService_FetchAds';
+            const noAd = { data: { fetchAds: null } };
+            const toResponse = json => new Response(JSON.stringify(json), { headers: { 'Content-Type': 'application/json' } });
+            const body = JSON.parse(init.body);
+            if (!Array.isArray(body)) {
+                return isAdQuery(body) ? toResponse(noAd) : realFetch(url, init);
+            }
+            const otherQueries = body.filter(query => !isAdQuery(query));
+            let otherResults = [];
+            if (otherQueries.length > 0) {
+                const response = await realFetch(url, { ...init, body: JSON.stringify(otherQueries) });
+                if (!response.ok) {
+                    return response;
+                }
+                otherResults = await response.json();
+            }
+            return toResponse(body.map(query => isAdQuery(query) ? noAd : otherResults.shift()));
+        }
         window.fetch = function(url, init, ...args) {
             if (typeof url === 'string') {
                 // Stream display ads (squeezeback / side-by-side / lower-third): answer "no ad" the way Twitch's own servers do
                 if (url.startsWith('https://edge.ads.twitch.tv/')) {
                     return Promise.resolve(new Response(null, { status: 204 }));
                 }
-                // shortcut: only stubs a non-batched FetchAds query, extend if Twitch starts batching it with other operations
-                if (url.includes('gql') && typeof init?.body === 'string' && !init.body.startsWith('[') && init.body.includes('FetchAdsService_FetchAds')) {
-                    return Promise.resolve(new Response('{"data":{"fetchAds":null}}', { headers: { 'Content-Type': 'application/json' } }));
+                if (url.includes('gql') && typeof init?.body === 'string' && init.body.includes('FetchAdsService_FetchAds')) {
+                    return fetchWithoutAdQueries(url, init);
                 }
                 if (url.includes('gql')) {
                     let deviceId = init.headers['X-Device-Id'];
